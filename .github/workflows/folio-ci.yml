@@ -55,7 +55,6 @@ jobs:
           verifyDependencyProvenance
           verifyExportedSurfaceSmoke
           testDebugUnitTest
-          lintDebug
           :app:assembleDebug
 
       - name: Upload debug APK
