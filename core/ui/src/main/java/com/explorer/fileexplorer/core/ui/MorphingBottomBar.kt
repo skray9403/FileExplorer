@@ -39,12 +39,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import com.explorer.fileexplorer.core.designsystem.R as DesignSystemR
 import kotlin.math.max
 import kotlin.math.min
 
@@ -204,13 +206,13 @@ fun MorphingBottomBar(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RootDockTabPill(
-                            label = "Files",
+                            label = stringResource(DesignSystemR.string.files),
                             isSelected = activeRootTab == 0,
                             onClick = { onSelectRootTab(0) },
                             modifier = Modifier.weight(1f),
                         )
                         RootDockTabPill(
-                            label = "Tools",
+                            label = stringResource(DesignSystemR.string.tools),
                             isSelected = activeRootTab == 1,
                             onClick = { onSelectRootTab(1) },
                             modifier = Modifier.weight(1f),
@@ -224,7 +226,7 @@ fun MorphingBottomBar(
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         Text(
-                            text = if (effectiveSpec.isSearchMode) "Search" else effectiveSpec.centerTitle,
+                            text = if (effectiveSpec.isSearchMode) stringResource(DesignSystemR.string.search) else effectiveSpec.centerTitle,
                             style = MaterialTheme.typography.titleMedium,
                             color = onCapsule,
                             maxLines = 1,
@@ -263,7 +265,7 @@ fun MorphingBottomBar(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (effectiveSpec.isRootTabs) Icons.Filled.Search else Icons.Filled.MoreVert,
-                            contentDescription = if (effectiveSpec.isRootTabs) "Search" else "More options",
+                            contentDescription = stringResource(if (effectiveSpec.isRootTabs) DesignSystemR.string.search else DesignSystemR.string.more),
                             tint = rightFg,
                         )
                     }

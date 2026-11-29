@@ -492,4 +492,6 @@
     <string name="starting">Starting</string>
     <string name="could_not_start">Could not start</string>
     <string name="stopped">Stopped</string>
+    <string name="symbolic_link">Symbolic link</string>
+    <string name="tools">Tools</string>
 </resources>

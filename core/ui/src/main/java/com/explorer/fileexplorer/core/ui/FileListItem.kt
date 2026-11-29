@@ -188,7 +188,7 @@ fun FileListItem(
             if (item.isSymlink) {
                 Icon(
                     imageVector = Icons.Filled.Link,
-                    contentDescription = "Symbolic link",
+                    contentDescription = stringResource(DesignSystemR.string.symbolic_link),
                     tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.padding(start = 4.dp).size(18.dp),
                 )

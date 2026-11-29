@@ -32,7 +32,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Accept Android SDK licenses
         shell: bash
@@ -40,7 +40,7 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses || true
-          yes | "$SDKMANAGER" --install "platforms;android-37.0" || test -d "$ANDROID_HOME/platforms/android-37.0"
+          yes | "$SDKMANAGER" --install "platforms;android-36" || test -d "$ANDROID_HOME/platforms/android-36"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
