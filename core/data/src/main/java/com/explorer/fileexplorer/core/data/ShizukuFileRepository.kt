@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.nio.file.attribute.PosixFilePermission
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,7 +33,15 @@ class ShizukuFileRepository @Inject constructor(
         if (!ShizukuPaths.isAllowed(path)) {
             throw unsupportedRepositoryOperation(capabilities.provider, RepositoryOperation.LIST)
         }
-        val result = shizukuManager.execute("ls -lAp -- ${ShizukuPaths.shellQuote(path)}")
+        val result = withTimeoutOrNull(SHIZUKU_LIST_TIMEOUT_MS) {
+            shizukuManager.execute("ls -lAp -- ${ShizukuPaths.shellQuote(path)}")
+        } ?: throw repositoryException(
+            provider = capabilities.provider,
+            operation = RepositoryOperation.LIST,
+            kind = RepositoryErrorKind.TRANSPORT,
+            message = "Shizuku directory listing timed out after 12 seconds.",
+            retryable = true,
+        )
         if (!result.isSuccess) {
             throw commandFailure(RepositoryOperation.LIST, result.output)
         }
@@ -332,3 +341,5 @@ class ShizukuFileRepository @Inject constructor(
         retryable = true,
     )
 }
+
+private const val SHIZUKU_LIST_TIMEOUT_MS = 12_000L

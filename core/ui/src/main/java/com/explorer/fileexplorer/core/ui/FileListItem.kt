@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -92,6 +94,7 @@ fun FileListItem(
                     onLongClick = onLongClick,
                 )
                 .semantics {
+                    selected = isSelected
                     customActions = buildList {
                         onSwipeLeft?.let { action ->
                             add(CustomAccessibilityAction(swipeLeftLabel) { action(); true })
@@ -183,11 +186,11 @@ fun FileListItem(
 
             // Symlink indicator
             if (item.isSymlink) {
-                Text(
-                    text = "->",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.padding(start = 4.dp),
+                Icon(
+                    imageVector = Icons.Filled.Link,
+                    contentDescription = "Symbolic link",
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.padding(start = 4.dp).size(18.dp),
                 )
             }
         }
