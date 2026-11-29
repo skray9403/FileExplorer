@@ -222,8 +222,13 @@ fun StorageAnalyzerScreen(
             }
 
             val result = state.result
-            if (result == null) {
-                AnalyzerEmptyState(isScanning = state.isScanning, onScan = viewModel::scan)
+            if (result == null && state.isScanning) {
+                AnalyzerScanningState(
+                    progress = state.progress,
+                    onCancel = viewModel::cancelScan,
+                )
+            } else if (result == null) {
+                AnalyzerEmptyState(isScanning = false, onScan = viewModel::scan)
             } else {
                         AnalyzerSummary(result)
                         if (!result.isComplete || !result.hashAnalysisComplete) {
@@ -290,6 +295,57 @@ fun StorageAnalyzerScreen(
                     AnalyzerSection.LARGEST -> LargestFileList(result.largestFiles)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AnalyzerScanningState(
+    progress: com.explorer.fileexplorer.core.data.StorageScanProgress,
+    onCancel: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            modifier = Modifier.size(88.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(44.dp),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    strokeWidth = 4.dp,
+                )
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+        Text(
+            stringResource(DesignSystemR.string.analyzer_scanning_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = if (progress.phase == StorageScanPhase.HASHING) {
+                stringResource(DesignSystemR.string.hashing_progress, progress.files, progress.hashBytesRead / 1024)
+            } else {
+                stringResource(DesignSystemR.string.scanning_progress, progress.files, progress.directories)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(24.dp))
+        OutlinedButton(
+            onClick = onCancel,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(DesignSystemR.string.cancel_scan))
         }
     }
 }

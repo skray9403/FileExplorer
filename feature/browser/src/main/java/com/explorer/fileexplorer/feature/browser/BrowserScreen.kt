@@ -54,6 +54,7 @@ import com.explorer.fileexplorer.core.storage.RootState
 import com.explorer.fileexplorer.core.ui.BreadcrumbBar
 import com.explorer.fileexplorer.core.ui.FileGridItem
 import com.explorer.fileexplorer.core.ui.FileListItem
+import com.explorer.fileexplorer.core.ui.LocalModalOverlayOpen
 import com.explorer.fileexplorer.feature.security.SecurityEntryPoint
 import com.google.android.gms.cast.framework.CastButtonFactory
 import androidx.mediarouter.app.MediaRouteButton
@@ -182,10 +183,17 @@ fun BrowserScreen(
         }
     }
 
+    val modalOverlayOpen = LocalModalOverlayOpen.current
+    LaunchedEffect(drawerState.isOpen, drawerState.targetValue) {
+        modalOverlayOpen.value = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open
+    }
+    DisposableEffect(Unit) { onDispose { modalOverlayOpen.value = false } }
+
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
             NavigationDrawerContent(
+                currentPath = state.currentPath,
                 volumes = state.volumes, usbDevices = state.usbDevices, usbRoots = state.usbRoots,
                 bookmarks = state.bookmarks,
                 recentLocations = state.recentLocations,
@@ -327,7 +335,7 @@ fun BrowserScreen(
                 }
 
                 if (!state.dualPaneEnabled) {
-                    BrowserTabsBar(
+                    if (state.tabs.size > 1) BrowserTabsBar(
                         tabs = state.tabs,
                         selectedIndex = state.selectedTabIndex,
                         onSelect = { viewModel.selectTab(BrowserPane.PRIMARY, it) },
@@ -413,6 +421,7 @@ fun BrowserScreen(
                             if (state.viewMode == ViewMode.GRID) {
                                 LazyVerticalGrid(
                                     columns = GridCells.Adaptive(minSize = 140.dp),
+                                    contentPadding = PaddingValues(top = 4.dp, bottom = 104.dp),
                                     modifier = Modifier.fillMaxSize(),
                                 ) {
                                     gridItems(items = state.files, key = { it.path }) { item ->
@@ -427,7 +436,10 @@ fun BrowserScreen(
                                     }
                                 }
                             } else {
-                                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                                LazyColumn(
+                                    contentPadding = PaddingValues(top = 4.dp, bottom = 104.dp),
+                                    modifier = Modifier.fillMaxSize(),
+                                ) {
                                     items(items = state.files, key = { it.path }) { item ->
                                         FileListItem(
                                             item = item,
@@ -571,7 +583,6 @@ private fun BrowserTopBar(
                 IconButton(onClick = onExtractAll, enabled = canExtract) { Icon(Icons.Filled.Unarchive, stringResource(DesignSystemR.string.extract_all)) }
             }
             if (canPaste) { IconButton(onClick = onPaste) { Icon(Icons.Filled.ContentPaste, stringResource(DesignSystemR.string.paste)) } }
-            IconButton(onClick = onSearchClick) { Icon(Icons.Filled.Search, stringResource(DesignSystemR.string.search)) }
             IconButton(onClick = onViewToggle) {
                 Icon(if (viewMode == ViewMode.LIST) Icons.Filled.GridView else Icons.AutoMirrored.Filled.ViewList, stringResource(DesignSystemR.string.toggle_view))
             }

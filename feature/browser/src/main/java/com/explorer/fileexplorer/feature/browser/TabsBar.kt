@@ -107,7 +107,13 @@ private fun TabChip(
     onReorderStart: () -> Unit,
     onReorderDragEnd: (Float) -> Unit,
 ) {
-    val label = tab.path.trimEnd('/').substringAfterLast('/').ifBlank { "/" }
+    val internalLabel = stringResource(DesignSystemR.string.internal_storage)
+    val cleanedPath = tab.path.trimEnd('/')
+    val label = when {
+        cleanedPath == "/storage/emulated/0" -> internalLabel
+        cleanedPath.isEmpty() -> stringResource(DesignSystemR.string.root)
+        else -> cleanedPath.substringAfterLast('/').ifBlank { internalLabel }
+    }
     Surface(
         color = if (selected) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surface,

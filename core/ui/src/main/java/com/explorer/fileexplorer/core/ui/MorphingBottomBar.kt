@@ -29,6 +29,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +58,9 @@ import kotlin.math.min
  * Mount once at the root `Box` above the `NavHost` so capsules morph continuously across routes
  * and track Android 14+ `PredictiveBackHandler` 1:1.
  */
+/** Tracks whether a modal foreground overlay (such as ModalNavigationDrawer) is open so the dock yields cleanly. */
+val LocalModalOverlayOpen = compositionLocalOf<MutableState<Boolean>> { mutableStateOf(false) }
+
 @Immutable
 data class DockSpec(
     val leftW: Float,

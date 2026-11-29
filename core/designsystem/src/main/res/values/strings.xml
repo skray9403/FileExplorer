@@ -512,4 +512,10 @@
     <string name="search_idle_hint">Search by filename, extension, tag, or regular expression.</string>
     <string name="search_no_results">No matching files found. Try adjusting your query or filters.</string>
     <string name="clear_query">Clear query</string>
+    <string name="internal_storage">Internal storage</string>
+    <string name="drawer_group_network">Network</string>
+    <string name="drawer_group_security">Security</string>
+    <string name="drawer_group_tools">Tools</string>
+    <string name="drawer_group_management">Management</string>
+    <string name="analyzer_scanning_title">Scanning storage</string>
 </resources>

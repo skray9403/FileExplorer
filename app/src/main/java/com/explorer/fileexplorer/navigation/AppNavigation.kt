@@ -9,7 +9,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -24,6 +24,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.explorer.fileexplorer.core.ui.DockSpec
+import com.explorer.fileexplorer.core.ui.LocalModalOverlayOpen
 import com.explorer.fileexplorer.core.ui.MorphingBottomBar
 import com.explorer.fileexplorer.feature.apps.AppsScreen
 import com.explorer.fileexplorer.feature.browser.BrowserScreen
@@ -109,9 +110,13 @@ fun AppNavigation(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val dockSpec = remember(currentRoute) { dockSpecForRoute(currentRoute) }
-    var activeRootTab by remember { mutableIntStateOf(0) }
+    val modalOverlayOpen = remember { mutableStateOf(false) }
+    val activeRootTab = if (currentRoute == Routes.ANALYZER) 1 else 0
 
-    CompositionLocalProvider(LocalAppSnackbarHostState provides snackbarHostState) {
+    CompositionLocalProvider(
+        LocalAppSnackbarHostState provides snackbarHostState,
+        LocalModalOverlayOpen provides modalOverlayOpen,
+    ) {
         Box(modifier = Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
@@ -263,14 +268,13 @@ fun AppNavigation(
 
             // Root-level Zero-Sum 3-Capsule Morphing Bottom Bar (root browser routes only — never duplicates nested TopAppBars)
             val isRootBrowserRoute = currentRoute == null || currentRoute == Routes.BROWSER || currentRoute.startsWith("browser/")
-            if (isRootBrowserRoute) MorphingBottomBar(
+            if (isRootBrowserRoute && !modalOverlayOpen.value) MorphingBottomBar(
                 spec = dockSpec,
                 activeRootTab = activeRootTab,
                 onSelectRootTab = { tab ->
-                    activeRootTab = tab
                     if (tab == 0 && currentRoute != Routes.BROWSER) {
                         navController.popBackStack(Routes.BROWSER, inclusive = false)
-                    } else if (tab == 1 && currentRoute == Routes.BROWSER) {
+                    } else if (tab == 1 && currentRoute != Routes.ANALYZER) {
                         navController.navigate(Routes.ANALYZER)
                     }
                 },

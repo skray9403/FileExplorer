@@ -25,6 +25,7 @@ import com.explorer.fileexplorer.core.storage.ShizukuPaths
 
 @Composable
 fun NavigationDrawerContent(
+    currentPath: String = "",
     volumes: List<StorageVolume>,
     usbDevices: List<UsbDeviceInfo>,
     usbRoots: List<UsbStorageRoot>,
@@ -68,7 +69,7 @@ fun NavigationDrawerContent(
 
             for (volume in volumes) {
                 NavigationDrawerItem(
-                    label = { Text(volume.name) }, selected = false,
+                    label = { Text(volume.name) }, selected = currentPath == volume.path,
                     onClick = { onNavigate(volume.path) },
                     icon = { Icon(if (volume.isRemovable) Icons.Filled.SdCard else Icons.Filled.Storage, null) },
                     badge = {
@@ -129,7 +130,7 @@ fun NavigationDrawerContent(
                 Triple(stringResource(DesignSystemR.string.movies), Icons.Filled.Movie, "/storage/emulated/0/Movies"))
 
             for ((name, icon, path) in quickLinks) {
-                NavigationDrawerItem(label = { Text(name) }, selected = false,
+                NavigationDrawerItem(label = { Text(name) }, selected = currentPath == path,
                     onClick = { onNavigate(path) }, icon = { Icon(icon, null) },
                     modifier = Modifier.padding(horizontal = 12.dp))
             }
@@ -256,7 +257,7 @@ fun NavigationDrawerContent(
                     stringResource(DesignSystemR.string.vendor) to "/vendor",
                     stringResource(DesignSystemR.string.efs) to "/efs")
                 for ((name, path) in rootPaths) {
-                    NavigationDrawerItem(label = { Text(name) }, selected = false,
+                    NavigationDrawerItem(label = { Text(name) }, selected = currentPath == path,
                         onClick = { onNavigate(path) },
                         icon = { Icon(Icons.Filled.Folder, null, tint = AccentOrange) },
                         modifier = Modifier.padding(horizontal = 24.dp))
@@ -267,7 +268,9 @@ fun NavigationDrawerContent(
                     modifier = Modifier.padding(horizontal = 12.dp))
             }
 
-            // Network
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
+            Text(stringResource(DesignSystemR.string.drawer_group_network), style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 28.dp, vertical = 6.dp))
             NavigationDrawerItem(label = { Text(stringResource(DesignSystemR.string.network)) }, selected = false,
                 onClick = onOpenNetwork, icon = { Icon(Icons.Filled.Lan, null) },
                 modifier = Modifier.padding(horizontal = 12.dp))
@@ -291,7 +294,9 @@ fun NavigationDrawerContent(
                 onClick = onOpenCloud, icon = { Icon(Icons.Filled.Cloud, null) },
                 modifier = Modifier.padding(horizontal = 12.dp))
 
-            // Security
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
+            Text(stringResource(DesignSystemR.string.drawer_group_security), style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 28.dp, vertical = 6.dp))
             NavigationDrawerItem(label = { Text(stringResource(DesignSystemR.string.security)) }, selected = false,
                 onClick = onOpenSecurity, icon = { Icon(Icons.Filled.Security, null) },
                 modifier = Modifier.padding(horizontal = 12.dp))
@@ -301,7 +306,9 @@ fun NavigationDrawerContent(
                 onClick = onOpenTrash, icon = { Icon(Icons.Filled.DeleteSweep, null) },
                 modifier = Modifier.padding(horizontal = 12.dp))
 
-            // Storage analyzer
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
+            Text(stringResource(DesignSystemR.string.drawer_group_tools), style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 28.dp, vertical = 6.dp))
             NavigationDrawerItem(label = { Text(stringResource(DesignSystemR.string.storage_analyzer)) }, selected = false,
                 onClick = onOpenAnalyzer, icon = { Icon(Icons.Filled.Analytics, null) },
                 modifier = Modifier.padding(horizontal = 12.dp))
@@ -316,7 +323,9 @@ fun NavigationDrawerContent(
                 onClick = onOpenApps, icon = { Icon(Icons.Filled.Apps, null) },
                 modifier = Modifier.padding(horizontal = 12.dp))
 
-            // Settings
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
+            Text(stringResource(DesignSystemR.string.drawer_group_management), style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 28.dp, vertical = 6.dp))
             NavigationDrawerItem(label = { Text(stringResource(DesignSystemR.string.settings)) }, selected = false,
                 onClick = onOpenSettings, icon = { Icon(Icons.Filled.Settings, null) },
                 modifier = Modifier.padding(horizontal = 12.dp))
