@@ -506,7 +506,7 @@
     <string name="menu_sharing">Sharing</string>
     <string name="menu_security">Security</string>
     <string name="menu_destructive">Destructive</string>
-    <string name="analyzer_headline">Understand what's taking up space</string>
+    <string name="analyzer_headline">Understand what\'s taking up space</string>
     <string name="analyzer_subtitle">Identify large files, duplicate content, and storage-heavy folders.</string>
     <string name="analyzer_privacy_note">Analysis is opt-in. File metadata and hashes are retained, and scanning can resume.</string>
     <string name="search_idle_hint">Search by filename, extension, tag, or regular expression.</string>
