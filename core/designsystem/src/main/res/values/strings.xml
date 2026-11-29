@@ -194,7 +194,7 @@
     <string name="light">Light</string>
     <string name="standard_light_surfaces">Standard Material 3 light surfaces</string>
     <string name="dark">Dark</string>
-    <string name="deep_dark_surfaces">Deep dark with cyan accent (current default)</string>
+    <string name="deep_dark_surfaces">Dark Material 3 surfaces</string>
     <string name="oled_true_black">OLED / True Black</string>
     <string name="pure_black_background">Pure-black background, AMOLED power savings</string>
     <string name="material_you">Material You</string>
@@ -494,4 +494,22 @@
     <string name="stopped">Stopped</string>
     <string name="symbolic_link">Symbolic link</string>
     <string name="tools">Tools</string>
+    <string name="empty_folder">This folder is empty</string>
+    <string name="appearance">Appearance</string>
+    <string name="dynamic_color_title">Dynamic color</string>
+    <string name="dynamic_color_subtitle">Use Material You wallpaper colors (Android 12+)</string>
+    <string name="show_technical_details">Show technical details</string>
+    <string name="hide_technical_details">Hide technical details</string>
+    <string name="menu_view_options">View options</string>
+    <string name="menu_create">Create</string>
+    <string name="menu_file_operations">File operations</string>
+    <string name="menu_sharing">Sharing</string>
+    <string name="menu_security">Security</string>
+    <string name="menu_destructive">Destructive</string>
+    <string name="analyzer_headline">Understand what's taking up space</string>
+    <string name="analyzer_subtitle">Identify large files, duplicate content, and storage-heavy folders.</string>
+    <string name="analyzer_privacy_note">Analysis is opt-in. File metadata and hashes are retained, and scanning can resume.</string>
+    <string name="search_idle_hint">Search by filename, extension, tag, or regular expression.</string>
+    <string name="search_no_results">No matching files found. Try adjusting your query or filters.</string>
+    <string name="clear_query">Clear query</string>
 </resources>

@@ -3,6 +3,7 @@ package com.explorer.fileexplorer.feature.search
 import android.os.Environment
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -195,17 +196,27 @@ fun SearchScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    OutlinedTextField(
+                    TextField(
                         value = state.query,
                         onValueChange = viewModel::updateQuery,
                         placeholder = { Text(stringResource(DesignSystemR.string.search_files_hint)) },
                         singleLine = true,
+                        shape = CircleShape,
+                        trailingIcon = {
+                            if (state.query.isNotEmpty()) {
+                                IconButton(onClick = { viewModel.updateQuery("") }) {
+                                    Icon(Icons.Filled.Close, stringResource(DesignSystemR.string.clear_query))
+                                }
+                            }
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .focusRequester(focusRequester),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                            unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
                         ),
                     )
                 },
@@ -229,7 +240,7 @@ fun SearchScreen(
             )
         },
     ) { padding ->
-        Column(modifier = Modifier.padding(padding)) {
+        Column(modifier = Modifier.padding(padding).imePadding().fillMaxSize()) {
             // Options row
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -303,10 +314,31 @@ fun SearchScreen(
                             ListItem(
                                 headlineContent = { Text(entry.query) },
                                 leadingContent = { Icon(Icons.Filled.History, null) },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        viewModel.updateQuery(entry.query)
+                                        viewModel.search()
+                                    },
                             )
                         }
                     }
+                } else {
+                    Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            stringResource(DesignSystemR.string.search_idle_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            } else if (state.results.isEmpty() && !state.isSearching) {
+                Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        stringResource(DesignSystemR.string.search_no_results),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {

@@ -261,8 +261,9 @@ fun AppNavigation(
                     .padding(bottom = 72.dp, start = 16.dp, end = 16.dp),
             )
 
-            // Single root-mounted Zero-Sum 3-Capsule Morphing Bottom Bar
-            MorphingBottomBar(
+            // Root-level Zero-Sum 3-Capsule Morphing Bottom Bar (root browser routes only — never duplicates nested TopAppBars)
+            val isRootBrowserRoute = currentRoute == null || currentRoute == Routes.BROWSER || currentRoute.startsWith("browser/")
+            if (isRootBrowserRoute) MorphingBottomBar(
                 spec = dockSpec,
                 activeRootTab = activeRootTab,
                 onSelectRootTab = { tab ->

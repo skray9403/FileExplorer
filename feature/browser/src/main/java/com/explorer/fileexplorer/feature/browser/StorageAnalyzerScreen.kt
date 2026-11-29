@@ -299,20 +299,58 @@ private fun AnalyzerEmptyState(isScanning: Boolean, onScan: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(Icons.Filled.Analytics, contentDescription = null, modifier = Modifier.size(72.dp), tint = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.height(16.dp))
-        Text(stringResource(DesignSystemR.string.analyze_storage_usage), style = MaterialTheme.typography.headlineSmall)
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.primaryContainer,
+            modifier = Modifier.size(88.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    Icons.Filled.Analytics,
+                    contentDescription = null,
+                    modifier = Modifier.size(44.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
+        Spacer(Modifier.height(24.dp))
         Text(
-            stringResource(DesignSystemR.string.analyzer_description),
+            stringResource(DesignSystemR.string.analyzer_headline),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(DesignSystemR.string.analyzer_subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(vertical = 12.dp),
         )
-        Button(onClick = onScan, enabled = !isScanning) { Text(stringResource(DesignSystemR.string.scan_storage)) }
+        Spacer(Modifier.height(24.dp))
+        Button(
+            onClick = onScan,
+            enabled = !isScanning,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(DesignSystemR.string.scan_storage))
+        }
+        Spacer(Modifier.height(20.dp))
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                stringResource(DesignSystemR.string.analyzer_privacy_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
     }
 }
 

@@ -23,7 +23,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -269,15 +271,7 @@ fun BrowserScreen(
                         onExtractAll = { viewModel.extractArchive() })
                 }
             },
-            floatingActionButton = {
-                if (!state.selectionMode && !state.insideArchive &&
-                    state.capabilityMatrix.isActionEnabled(RepositoryOperation.CREATE_DIRECTORY)) {
-                    FloatingActionButton(onClick = viewModel::showNewFolderDialog,
-                        containerColor = MaterialTheme.colorScheme.primary) {
-                        Icon(Icons.Filled.CreateNewFolder, stringResource(DesignSystemR.string.new_folder))
-                    }
-                }
-            },
+            floatingActionButton = {},
         ) { padding ->
             BoxWithConstraints(modifier = Modifier.padding(padding).fillMaxSize()) {
                 if (!state.dualPaneEnabled && LargeScreenLayoutPolicy.useThreePane(maxWidth.value.toInt())) {
@@ -345,18 +339,23 @@ fun BrowserScreen(
                     BreadcrumbBar(currentPath = state.currentPath, onNavigate = viewModel::navigateTo)
                     if (state.capabilityMatrix.hasNonVerifiedFeature &&
                         state.capabilityMatrix.featureSummary().isNotBlank()) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                text = state.capabilityMatrix.featureSummary(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                            )
+                        var showCapabilityNotice by remember { mutableStateOf(false) }
+                        if (showCapabilityNotice) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                                    .clickable { showCapabilityNotice = false },
+                            ) {
+                                Text(
+                                    text = state.capabilityMatrix.featureSummary(),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(12.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -409,7 +408,7 @@ fun BrowserScreen(
                     PullToRefreshBox(isRefreshing = state.isLoading, onRefresh = viewModel::refresh,
                         modifier = Modifier.fillMaxSize()) {
                         if (state.files.isEmpty() && !state.isLoading) {
-                            EmptyState(state.error)
+                            EmptyState(error = state.error, onRetry = viewModel::refresh)
                         } else {
                             if (state.viewMode == ViewMode.GRID) {
                                 LazyVerticalGrid(
@@ -573,20 +572,22 @@ private fun BrowserTopBar(
             }
             if (canPaste) { IconButton(onClick = onPaste) { Icon(Icons.Filled.ContentPaste, stringResource(DesignSystemR.string.paste)) } }
             IconButton(onClick = onSearchClick) { Icon(Icons.Filled.Search, stringResource(DesignSystemR.string.search)) }
-            CastRouteButton()
-            IconButton(onClick = onSortClick) { Icon(Icons.AutoMirrored.Filled.Sort, stringResource(DesignSystemR.string.sort)) }
             IconButton(onClick = onViewToggle) {
-                Icon(if (viewMode == ViewMode.LIST) Icons.Filled.GridView else Icons.Filled.ViewList, stringResource(DesignSystemR.string.toggle_view))
-            }
-            IconButton(onClick = onToggleDualPane) {
-                Icon(
-                    Icons.Filled.ViewColumn,
-                    stringResource(if (dualPaneEnabled) DesignSystemR.string.close_dual_pane else DesignSystemR.string.open_dual_pane),
-                )
+                Icon(if (viewMode == ViewMode.LIST) Icons.Filled.GridView else Icons.AutoMirrored.Filled.ViewList, stringResource(DesignSystemR.string.toggle_view))
             }
             var moreExpanded by remember { mutableStateOf(false) }
             IconButton(onClick = { moreExpanded = true }) { Icon(Icons.Filled.MoreVert, stringResource(DesignSystemR.string.more)) }
             DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
+                Text(
+                    stringResource(DesignSystemR.string.menu_view_options),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+                DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.sort)) },
+                    onClick = { onSortClick(); moreExpanded = false }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Sort, null) })
+                DropdownMenuItem(text = { Text(stringResource(if (dualPaneEnabled) DesignSystemR.string.close_dual_pane else DesignSystemR.string.open_dual_pane)) },
+                    onClick = { onToggleDualPane(); moreExpanded = false }, leadingIcon = { Icon(Icons.Filled.ViewColumn, null) })
                 DropdownMenuItem(text = { Text(stringResource(if (showHidden) DesignSystemR.string.hide_hidden_files else DesignSystemR.string.show_hidden_files_menu)) },
                     onClick = { onToggleHidden(); moreExpanded = false }, leadingIcon = { Icon(Icons.Filled.Visibility, null) })
                 HorizontalDivider()
@@ -660,37 +661,73 @@ private fun SelectionTopBar(
             IconButton(onClick = { moreExpanded = true }) { Icon(Icons.Filled.MoreVert, stringResource(DesignSystemR.string.more)) }
             DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
                 if (!insideArchive) {
-                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.delete_permanently)) }, enabled = canDelete, onClick = { onPermanentDelete(); moreExpanded = false },
-                        leadingIcon = { Icon(Icons.Filled.DeleteForever, null) })
+                    Text(
+                        stringResource(DesignSystemR.string.menu_file_operations),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    )
+                    if (selectedCount == 1) {
+                        DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.rename)) }, onClick = { onRename(); moreExpanded = false },
+                            leadingIcon = { Icon(Icons.Filled.Edit, null) })
+                        DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.hex_view)) }, onClick = { onHexView(); moreExpanded = false },
+                            leadingIcon = { Icon(Icons.Filled.Code, null) })
+                    }
+                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.batch_rename)) }, onClick = { onBatchRename(); moreExpanded = false },
+                        leadingIcon = { Icon(Icons.Filled.EditNote, null) })
                     DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.compress)) }, enabled = canCompress, onClick = { onCompress(); moreExpanded = false },
                         leadingIcon = { Icon(Icons.Filled.FolderZip, null) })
-                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.watch_for_changes)) }, enabled = canWatchIntegrity, onClick = { onWatchIntegrity(); moreExpanded = false },
-                        leadingIcon = { Icon(Icons.Filled.VerifiedUser, null) })
                     DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.set_tags)) }, onClick = { onTag(); moreExpanded = false },
-                        leadingIcon = { Icon(Icons.Filled.Label, null) })
+                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Label, null) })
+                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.properties)) }, onClick = { onProperties(); moreExpanded = false },
+                        leadingIcon = { Icon(Icons.Filled.Info, null) })
+
+                    HorizontalDivider()
+                    Text(
+                        stringResource(DesignSystemR.string.menu_sharing),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    )
                     DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.share)) }, onClick = { onShare(); moreExpanded = false },
                         leadingIcon = { Icon(Icons.Filled.Share, null) })
                     DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.send_quick_share)) }, onClick = { onSendNearby(); moreExpanded = false },
                         leadingIcon = { Icon(Icons.Filled.NearMe, null) })
                     DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.cast_media)) }, onClick = { onCast(); moreExpanded = false },
                         leadingIcon = { Icon(Icons.Filled.Cast, null) })
+
+                    HorizontalDivider()
+                    Text(
+                        stringResource(DesignSystemR.string.menu_security),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    )
                     DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.encrypt_files)) }, onClick = { onEncrypt(); moreExpanded = false },
                         leadingIcon = { Icon(Icons.Filled.Lock, null) })
                     DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.decrypt_files)) }, onClick = { onDecrypt(); moreExpanded = false },
                         leadingIcon = { Icon(Icons.Filled.LockOpen, null) })
                     DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.add_to_vault)) }, onClick = { onAddToVault(); moreExpanded = false },
                         leadingIcon = { Icon(Icons.Filled.EnhancedEncryption, null) })
-                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.batch_rename)) }, onClick = { onBatchRename(); moreExpanded = false },
-                        leadingIcon = { Icon(Icons.Filled.EditNote, null) })
-                    if (selectedCount == 1) {
-                        DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.hex_view)) }, onClick = { onHexView(); moreExpanded = false },
-                            leadingIcon = { Icon(Icons.Filled.Code, null) })
-                        DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.rename)) }, onClick = { onRename(); moreExpanded = false },
-                            leadingIcon = { Icon(Icons.Filled.Edit, null) })
-                    }
+                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.watch_for_changes)) }, enabled = canWatchIntegrity, onClick = { onWatchIntegrity(); moreExpanded = false },
+                        leadingIcon = { Icon(Icons.Filled.VerifiedUser, null) })
+
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                stringResource(DesignSystemR.string.delete_permanently),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        },
+                        enabled = canDelete,
+                        onClick = { onPermanentDelete(); moreExpanded = false },
+                        leadingIcon = { Icon(Icons.Filled.DeleteForever, null, tint = MaterialTheme.colorScheme.error) },
+                    )
+                } else {
+                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.properties)) }, onClick = { onProperties(); moreExpanded = false },
+                        leadingIcon = { Icon(Icons.Filled.Info, null) })
                 }
-                DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.properties)) }, onClick = { onProperties(); moreExpanded = false },
-                    leadingIcon = { Icon(Icons.Filled.Info, null) })
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primaryContainer))
@@ -711,14 +748,35 @@ private fun CastRouteButton() {
 }
 
 @Composable
-private fun EmptyState(error: String?) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+private fun EmptyState(error: String?, onRetry: () -> Unit = {}) {
+    Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Filled.FolderOpen, null, modifier = Modifier.size(64.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = if (error != null) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.size(72.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (error != null) Icons.Filled.Warning else Icons.Filled.FolderOpen,
+                        contentDescription = null,
+                        modifier = Modifier.size(36.dp),
+                        tint = if (error != null) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             Spacer(Modifier.height(16.dp))
-            Text(error ?: "Empty folder", style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = error ?: stringResource(DesignSystemR.string.empty_folder),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (error != null) {
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = onRetry) {
+                    Text(stringResource(DesignSystemR.string.retry))
+                }
+            }
         }
     }
 }

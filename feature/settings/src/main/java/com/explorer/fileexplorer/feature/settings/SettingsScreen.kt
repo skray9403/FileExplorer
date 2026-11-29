@@ -470,9 +470,9 @@ fun SettingsScreen(
         ) {
             // Theme section
             Text(
-                text = stringResource(DesignSystemR.string.theme).uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
+                text = stringResource(DesignSystemR.string.theme),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             )
 
@@ -485,9 +485,9 @@ fun SettingsScreen(
 
             // Display section
             Text(
-                text = stringResource(DesignSystemR.string.display).uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
+                text = stringResource(DesignSystemR.string.display),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             )
 
@@ -530,9 +530,9 @@ fun SettingsScreen(
 
             // Behavior section
             Text(
-                text = stringResource(DesignSystemR.string.behavior).uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
+                text = stringResource(DesignSystemR.string.behavior),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             )
 
@@ -551,9 +551,9 @@ fun SettingsScreen(
             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
 
             Text(
-                text = stringResource(DesignSystemR.string.gestures).uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
+                text = stringResource(DesignSystemR.string.gestures),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             )
 
@@ -572,9 +572,9 @@ fun SettingsScreen(
 
             // Backup
             Text(
-                text = stringResource(DesignSystemR.string.backup).uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
+                text = stringResource(DesignSystemR.string.backup),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             )
 
@@ -627,9 +627,9 @@ fun SettingsScreen(
 
             // About
             Text(
-                text = stringResource(DesignSystemR.string.about).uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
+                text = stringResource(DesignSystemR.string.about),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             )
 
@@ -672,47 +672,76 @@ fun SettingsScreen(
 
 @Composable
 private fun CapabilityMatrixPanel(rows: List<CapabilityMatrixRow>) {
+    var showTechnicalDetails by remember { mutableStateOf(false) }
     Text(
-        text = stringResource(DesignSystemR.string.capability_matrix).uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.primary,
+        text = stringResource(DesignSystemR.string.capability_matrix),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
     )
-    Text(
-        text = stringResource(DesignSystemR.string.capability_matrix_description),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp),
-    )
-    rows.forEach { row ->
-        ListItem(
-            headlineContent = { Text(row.label) },
-            supportingContent = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        stringResource(
-                            DesignSystemR.string.capability_provider_location,
-                            row.matrix.provider,
-                            row.matrix.location,
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                    RepositoryFeature.entries.forEach { feature ->
-                        val assessment = row.matrix.featureStatus(feature)
-                        val status = assessment.status.name.lowercase().replace('_', ' ')
-                        Text(
-                            "${feature.displayName}: $status — ${assessment.reason}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (assessment.status == CapabilityStatus.UNAVAILABLE) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = stringResource(DesignSystemR.string.capability_matrix_description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            rows.forEach { row ->
+                Text(row.label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                RepositoryFeature.entries.forEach { feature ->
+                    val assessment = row.matrix.featureStatus(feature)
+                    val statusLabel = assessment.status.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+                    val badgeBg = when (assessment.status) {
+                        CapabilityStatus.VERIFIED -> MaterialTheme.colorScheme.primaryContainer
+                        CapabilityStatus.UNAVAILABLE -> MaterialTheme.colorScheme.surfaceContainerHighest
+                        else -> MaterialTheme.colorScheme.secondaryContainer
+                    }
+                    val badgeFg = when (assessment.status) {
+                        CapabilityStatus.VERIFIED -> MaterialTheme.colorScheme.onPrimaryContainer
+                        CapabilityStatus.UNAVAILABLE -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.onSecondaryContainer
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(feature.displayName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                            Surface(shape = MaterialTheme.shapes.small, color = badgeBg) {
+                                Text(
+                                    statusLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = badgeFg,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
+                        if (showTechnicalDetails) {
+                            Text(
+                                assessment.reason,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
-            },
-        )
+            }
+            TextButton(onClick = { showTechnicalDetails = !showTechnicalDetails }) {
+                Text(
+                    stringResource(
+                        if (showTechnicalDetails) DesignSystemR.string.hide_technical_details
+                        else DesignSystemR.string.show_technical_details,
+                    ),
+                )
+            }
+        }
     }
 }
 
@@ -722,7 +751,7 @@ private fun PluginSettingsPanel(
     onApprovalChanged: (PluginDescriptor, Boolean) -> Unit,
 ) {
     Text(
-        text = stringResource(DesignSystemR.string.plugin_extensions).uppercase(),
+        text = stringResource(DesignSystemR.string.plugin_extensions),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -905,26 +934,43 @@ private fun ThemeSelector(
     current: ThemeMode,
     onSelect: (ThemeMode) -> Unit,
 ) {
-    val options = listOf(
+    val isDynamic = current == ThemeMode.DYNAMIC
+    val appearanceOptions = listOf(
         ThemeMode.SYSTEM to (stringResource(DesignSystemR.string.system_default) to stringResource(DesignSystemR.string.follow_device_theme)),
         ThemeMode.LIGHT to (stringResource(DesignSystemR.string.light) to stringResource(DesignSystemR.string.standard_light_surfaces)),
         ThemeMode.DARK to (stringResource(DesignSystemR.string.dark) to stringResource(DesignSystemR.string.deep_dark_surfaces)),
         ThemeMode.OLED to (stringResource(DesignSystemR.string.oled_true_black) to stringResource(DesignSystemR.string.pure_black_background)),
-        ThemeMode.DYNAMIC to (stringResource(DesignSystemR.string.material_you) to stringResource(DesignSystemR.string.wallpaper_colors)),
     )
-    Column {
-        options.forEach { (mode, labels) ->
-            val (title, subtitle) = labels
-            ListItem(
-                headlineContent = { Text(title) },
-                supportingContent = { Text(subtitle) },
-                trailingContent = {
-                    RadioButton(
-                        selected = current == mode,
-                        onClick = { onSelect(mode) },
-                    )
-                },
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Column {
+            SettingsToggle(
+                title = stringResource(DesignSystemR.string.dynamic_color_title),
+                subtitle = stringResource(DesignSystemR.string.dynamic_color_subtitle),
+                checked = isDynamic,
+                onToggle = { onSelect(if (isDynamic) ThemeMode.SYSTEM else ThemeMode.DYNAMIC) },
             )
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            appearanceOptions.forEach { (mode, labels) ->
+                val (title, subtitle) = labels
+                ListItem(
+                    headlineContent = { Text(title) },
+                    supportingContent = { Text(subtitle) },
+                    trailingContent = {
+                        RadioButton(
+                            selected = !isDynamic && current == mode,
+                            onClick = { onSelect(mode) },
+                        )
+                    },
+                    colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                    modifier = Modifier.clickable { onSelect(mode) },
+                )
+            }
         }
     }
 }
