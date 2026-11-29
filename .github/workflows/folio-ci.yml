@@ -24,6 +24,8 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      FILEEXPLORER_STORE_PASSWORD: ci-debug-unused
+      FILEEXPLORER_KEY_PASSWORD: ci-debug-unused
     steps:
       - name: Check out source
         uses: actions/checkout@v4
