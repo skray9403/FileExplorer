@@ -14,6 +14,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -46,6 +48,7 @@ fun FileListItem(
     onLongClick: () -> Unit,
     onSwipeLeft: (() -> Unit)? = null,
     onSwipeRight: (() -> Unit)? = null,
+    shape: Shape = RectangleShape,
     modifier: Modifier = Modifier,
 ) {
     val swipeThreshold = with(LocalDensity.current) { 72.dp.toPx() }
@@ -74,13 +77,14 @@ fun FileListItem(
     val swipeRightLabel = stringResource(DesignSystemR.string.swipe_right)
 
     val backgroundColor by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-        else MaterialTheme.colorScheme.surface,
+        targetValue = if (isSelected) MaterialTheme.colorScheme.secondaryContainer
+        else MaterialTheme.colorScheme.surfaceContainerLow,
         label = "selection_bg",
     )
 
     Surface(
         color = backgroundColor,
+        shape = shape,
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(

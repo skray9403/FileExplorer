@@ -518,4 +518,13 @@
     <string name="drawer_group_tools">Tools</string>
     <string name="drawer_group_management">Management</string>
     <string name="analyzer_scanning_title">Scanning storage</string>
+    <string name="quick_filters">Quick filters</string>
+    <string name="suggestion_pdf">PDFs</string>
+    <string name="suggestion_apk">APKs</string>
+    <string name="suggestion_zip">Archives</string>
+    <string name="suggestion_jpg">Photos</string>
+    <string name="suggestion_mp4">Videos</string>
+    <string name="analyzer_error_title">Unable to complete scan</string>
+    <string name="analyzer_no_files">No files found in this storage location.</string>
+    <string name="retry_scan">Retry scan</string>
 </resources>

@@ -19,6 +19,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
@@ -55,6 +56,7 @@ import com.explorer.fileexplorer.core.ui.BreadcrumbBar
 import com.explorer.fileexplorer.core.ui.FileGridItem
 import com.explorer.fileexplorer.core.ui.FileListItem
 import com.explorer.fileexplorer.core.ui.LocalModalOverlayOpen
+import com.explorer.fileexplorer.core.ui.connectedListItemShape
 import com.explorer.fileexplorer.feature.security.SecurityEntryPoint
 import com.google.android.gms.cast.framework.CastButtonFactory
 import androidx.mediarouter.app.MediaRouteButton
@@ -268,6 +270,7 @@ fun BrowserScreen(
                         onViewToggle = viewModel::toggleViewMode, onToggleHidden = viewModel::toggleHidden,
                         onToggleColumn = viewModel::toggleColumn,
                         onNewFolder = viewModel::showNewFolderDialog,
+                        onNewTab = { viewModel.openTab(BrowserPane.PRIMARY) },
                         canCreateFolder = state.capabilityMatrix.isActionEnabled(RepositoryOperation.CREATE_DIRECTORY),
                         viewMode = state.viewMode, visibleColumns = state.visibleColumns, showHidden = state.showHidden,
                         canPaste = state.canPaste, onPaste = viewModel::paste,
@@ -437,11 +440,13 @@ fun BrowserScreen(
                                 }
                             } else {
                                 LazyColumn(
-                                    contentPadding = PaddingValues(top = 4.dp, bottom = 104.dp),
+                                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 104.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
                                     modifier = Modifier.fillMaxSize(),
                                 ) {
-                                    items(items = state.files, key = { it.path }) { item ->
+                                    itemsIndexed(items = state.files, key = { _, it -> it.path }) { index, item ->
                                         FileListItem(
+                                            shape = connectedListItemShape(index, state.files.size),
                                             item = item,
                                             isSelected = item.path in state.selectedItems,
                                             selectionMode = state.selectionMode,
@@ -570,7 +575,7 @@ fun BrowserScreen(
 private fun BrowserTopBar(
     onMenuClick: () -> Unit, onSearchClick: () -> Unit, onSortClick: () -> Unit,
     onViewToggle: () -> Unit, onToggleHidden: () -> Unit, onToggleColumn: (FileColumn) -> Unit,
-    onNewFolder: () -> Unit, canCreateFolder: Boolean, viewMode: ViewMode, visibleColumns: Set<FileColumn>, showHidden: Boolean,
+    onNewFolder: () -> Unit, onNewTab: () -> Unit, canCreateFolder: Boolean, viewMode: ViewMode, visibleColumns: Set<FileColumn>, showHidden: Boolean,
     canPaste: Boolean, onPaste: () -> Unit,
     rootEnabled: Boolean, isRootPath: Boolean, insideArchive: Boolean,
     dualPaneEnabled: Boolean, canExtract: Boolean, onToggleDualPane: () -> Unit, onExtractAll: () -> Unit,
@@ -621,10 +626,19 @@ private fun BrowserTopBar(
                         },
                     )
                 }
+                HorizontalDivider()
+                Text(
+                    stringResource(DesignSystemR.string.menu_create),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
                 if (!insideArchive) {
                     DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.new_folder)) }, enabled = canCreateFolder,
                         onClick = { onNewFolder(); moreExpanded = false }, leadingIcon = { Icon(Icons.Filled.CreateNewFolder, null) })
                 }
+                DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.new_tab)) },
+                    onClick = { onNewTab(); moreExpanded = false }, leadingIcon = { Icon(Icons.Filled.Add, null) })
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(

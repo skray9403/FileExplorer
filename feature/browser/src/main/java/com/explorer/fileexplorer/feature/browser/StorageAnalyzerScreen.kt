@@ -227,8 +227,40 @@ fun StorageAnalyzerScreen(
                     progress = state.progress,
                     onCancel = viewModel::cancelScan,
                 )
+            } else if (result == null && state.error != null) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        modifier = Modifier.size(72.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.Analytics, null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(36.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Text(stringResource(DesignSystemR.string.analyzer_error_title), style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(8.dp))
+                    Text(state.error ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(20.dp))
+                    Button(onClick = { viewModel.scan() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(DesignSystemR.string.retry_scan))
+                    }
+                }
             } else if (result == null) {
                 AnalyzerEmptyState(isScanning = false, onScan = viewModel::scan)
+            } else if (result.fileCount == 0) {
+                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        stringResource(DesignSystemR.string.analyzer_no_files),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             } else {
                         AnalyzerSummary(result)
                         if (!result.isComplete || !result.hashAnalysisComplete) {

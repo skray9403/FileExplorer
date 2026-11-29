@@ -4,6 +4,9 @@ import android.os.Environment
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
@@ -203,6 +206,8 @@ fun SearchScreen(
                         placeholder = { Text(stringResource(DesignSystemR.string.search_files_hint)) },
                         singleLine = true,
                         shape = CircleShape,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { viewModel.search() }),
                         trailingIcon = {
                             if (state.query.isNotEmpty()) {
                                 IconButton(onClick = { viewModel.updateQuery("") }) {
@@ -228,11 +233,7 @@ fun SearchScreen(
                     }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(DesignSystemR.string.back)) }
                 },
                 actions = {
-                    IconButton(
-                        enabled = state.query.isNotBlank(),
-                        onClick = { showSaveDialog = true },
-                    ) { Icon(Icons.Filled.BookmarkAdd, stringResource(DesignSystemR.string.save_search)) }
-                    IconButton(
+                    FilledTonalIconButton(
                         enabled = (state.query.isNotBlank() || state.selectedTags.isNotEmpty()) &&
                             state.capabilityMatrix.isActionEnabled(RepositoryFeature.SEARCH),
                         onClick = viewModel::search,
@@ -258,6 +259,13 @@ fun SearchScreen(
                     onClick = viewModel::toggleHidden,
                     label = { Text(stringResource(DesignSystemR.string.hidden)) },
                 )
+                if (state.query.isNotBlank()) {
+                    AssistChip(
+                        onClick = { showSaveDialog = true },
+                        label = { Text(stringResource(DesignSystemR.string.save_search)) },
+                        leadingIcon = { Icon(Icons.Filled.BookmarkAdd, null, modifier = Modifier.size(16.dp)) },
+                    )
+                }
                 Spacer(Modifier.weight(1f))
                 if (state.isSearching) {
                     Text(stringResource(DesignSystemR.string.found_count, state.results.size), style = MaterialTheme.typography.labelMedium)
@@ -324,8 +332,37 @@ fun SearchScreen(
                             )
                         }
                     }
-                } else {
-                    Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+                }
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(
+                        stringResource(DesignSystemR.string.quick_filters),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    val suggestions = listOf(
+                        stringResource(DesignSystemR.string.suggestion_pdf) to ".pdf",
+                        stringResource(DesignSystemR.string.suggestion_apk) to ".apk",
+                        stringResource(DesignSystemR.string.suggestion_zip) to ".zip",
+                        stringResource(DesignSystemR.string.suggestion_jpg) to ".jpg",
+                        stringResource(DesignSystemR.string.suggestion_mp4) to ".mp4",
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        suggestions.forEach { (label, ext) ->
+                            SuggestionChip(
+                                onClick = {
+                                    viewModel.updateQuery(ext)
+                                    viewModel.search()
+                                },
+                                label = { Text(label) },
+                            )
+                        }
+                    }
+                    if (state.history.isEmpty()) {
+                        Spacer(Modifier.height(16.dp))
                         Text(
                             stringResource(DesignSystemR.string.search_idle_hint),
                             style = MaterialTheme.typography.bodyMedium,
