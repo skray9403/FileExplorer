@@ -192,7 +192,8 @@ fun NavigationDrawerContent(
                     NavigationDrawerItem(
                         label = {
                             Column {
-                                Text(location.name)
+                                val displayName = if (location.path.trimEnd('/') == "/storage/emulated/0") stringResource(DesignSystemR.string.internal_storage) else location.name
+                                Text(displayName, maxLines = 1)
                                 Text(
                                     location.path,
                                     style = MaterialTheme.typography.labelSmall,

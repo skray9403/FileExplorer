@@ -186,8 +186,8 @@ fun BrowserScreen(
     }
 
     val modalOverlayOpen = LocalModalOverlayOpen.current
-    LaunchedEffect(drawerState.isOpen, drawerState.targetValue) {
-        modalOverlayOpen.value = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open
+    LaunchedEffect(drawerState.isOpen, drawerState.targetValue, state.selectionMode) {
+        modalOverlayOpen.value = state.selectionMode || drawerState.isOpen || drawerState.targetValue == DrawerValue.Open
     }
     DisposableEffect(Unit) { onDispose { modalOverlayOpen.value = false } }
 
@@ -440,13 +440,11 @@ fun BrowserScreen(
                                 }
                             } else {
                                 LazyColumn(
-                                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 104.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    contentPadding = PaddingValues(vertical = 4.dp),
                                     modifier = Modifier.fillMaxSize(),
                                 ) {
                                     itemsIndexed(items = state.files, key = { _, it -> it.path }) { index, item ->
                                         FileListItem(
-                                            shape = connectedListItemShape(index, state.files.size),
                                             item = item,
                                             isSelected = item.path in state.selectedItems,
                                             selectionMode = state.selectionMode,
@@ -460,6 +458,12 @@ fun BrowserScreen(
                                             onSwipeLeft = { viewModel.applySwipe(item, state.swipeLeftAction) },
                                             onSwipeRight = { viewModel.applySwipe(item, state.swipeRightAction) },
                                         )
+                                        if (index < state.files.lastIndex) {
+                                            HorizontalDivider(
+                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
+                                                modifier = Modifier.padding(start = 68.dp, end = 16.dp),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -588,174 +592,145 @@ private fun BrowserTopBar(
                 IconButton(onClick = onExtractAll, enabled = canExtract) { Icon(Icons.Filled.Unarchive, stringResource(DesignSystemR.string.extract_all)) }
             }
             if (canPaste) { IconButton(onClick = onPaste) { Icon(Icons.Filled.ContentPaste, stringResource(DesignSystemR.string.paste)) } }
+            IconButton(onClick = onSearchClick) { Icon(Icons.Filled.Search, stringResource(DesignSystemR.string.search)) }
             IconButton(onClick = onViewToggle) {
                 Icon(if (viewMode == ViewMode.LIST) Icons.Filled.GridView else Icons.AutoMirrored.Filled.ViewList, stringResource(DesignSystemR.string.toggle_view))
             }
-            var moreExpanded by remember { mutableStateOf(false) }
-            IconButton(onClick = { moreExpanded = true }) { Icon(Icons.Filled.MoreVert, stringResource(DesignSystemR.string.more)) }
-            DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
-                Text(
-                    stringResource(DesignSystemR.string.menu_view_options),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                )
-                DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.sort)) },
-                    onClick = { onSortClick(); moreExpanded = false }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.Sort, null) })
-                DropdownMenuItem(text = { Text(stringResource(if (dualPaneEnabled) DesignSystemR.string.close_dual_pane else DesignSystemR.string.open_dual_pane)) },
-                    onClick = { onToggleDualPane(); moreExpanded = false }, leadingIcon = { Icon(Icons.Filled.ViewColumn, null) })
-                DropdownMenuItem(text = { Text(stringResource(if (showHidden) DesignSystemR.string.hide_hidden_files else DesignSystemR.string.show_hidden_files_menu)) },
-                    onClick = { onToggleHidden(); moreExpanded = false }, leadingIcon = { Icon(Icons.Filled.Visibility, null) })
-                HorizontalDivider()
-                Text(
-                    stringResource(DesignSystemR.string.columns),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-                FileColumn.entries.forEach { column ->
-                    DropdownMenuItem(
-                        text = { Text(column.label) },
-                        onClick = { onToggleColumn(column) },
-                        leadingIcon = { Icon(Icons.Filled.ViewColumn, null) },
-                        trailingIcon = {
-                            Checkbox(
-                                checked = column in visibleColumns,
-                                onCheckedChange = null,
-                            )
-                        },
-                    )
-                }
-                HorizontalDivider()
-                Text(
-                    stringResource(DesignSystemR.string.menu_create),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                )
-                if (!insideArchive) {
-                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.new_folder)) }, enabled = canCreateFolder,
-                        onClick = { onNewFolder(); moreExpanded = false }, leadingIcon = { Icon(Icons.Filled.CreateNewFolder, null) })
-                }
-                DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.new_tab)) },
-                    onClick = { onNewTab(); moreExpanded = false }, leadingIcon = { Icon(Icons.Filled.Add, null) })
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = if (rootEnabled && isRootPath) AccentOrange.copy(alpha = 0.05f)
-            else MaterialTheme.colorScheme.surface))
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
-@Composable
-private fun SelectionTopBar(
-    selectedCount: Int, insideArchive: Boolean,
-    onClear: () -> Unit, onSelectAll: () -> Unit,
-    canCopy: Boolean, canMove: Boolean, canTrash: Boolean, canDelete: Boolean, canCompress: Boolean, canWatchIntegrity: Boolean,
-    onCopy: () -> Unit, onCut: () -> Unit, onDelete: () -> Unit, onPermanentDelete: () -> Unit, onShare: () -> Unit,
-    onSendNearby: () -> Unit,
-    onCast: () -> Unit,
-    onEncrypt: () -> Unit, onDecrypt: () -> Unit, onAddToVault: () -> Unit,
-    onCompress: () -> Unit, onWatchIntegrity: () -> Unit, onTag: () -> Unit, onBatchRename: () -> Unit,
-    onRename: () -> Unit, onProperties: () -> Unit,
-    onHexView: () -> Unit,
-) {
-    TopAppBar(
-        title = { Text(stringResource(DesignSystemR.string.selected_count, selectedCount)) },
-        navigationIcon = { IconButton(onClick = onClear) { Icon(Icons.Filled.Close, stringResource(DesignSystemR.string.clear)) } },
-        actions = {
-            IconButton(onClick = onSelectAll) { Icon(Icons.Filled.SelectAll, stringResource(DesignSystemR.string.select_all)) }
-            if (!insideArchive) {
-                IconButton(onClick = onCopy, enabled = canCopy) { Icon(Icons.Filled.ContentCopy, stringResource(DesignSystemR.string.copy)) }
-                IconButton(onClick = onCut, enabled = canMove) { Icon(Icons.Filled.ContentCut, stringResource(DesignSystemR.string.cut)) }
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .combinedClickable(
-                            enabled = canTrash || canDelete,
-                            onClick = { if (canTrash) onDelete() },
-                            onLongClick = onPermanentDelete,
-                            role = Role.Button,
-                        ),
-                    contentAlignment = Alignment.Center,
+            var showActionSheet by remember { mutableStateOf(false) }
+            IconButton(onClick = { showActionSheet = true }) { Icon(Icons.Filled.MoreVert, stringResource(DesignSystemR.string.more)) }
+            if (showActionSheet) {
+                ModalBottomSheet(
+                    onDismissRequest = { showActionSheet = false },
+                    dragHandle = { BottomSheetDefaults.DragHandle() },
                 ) {
-                    Icon(Icons.Filled.Delete, stringResource(DesignSystemR.string.delete))
-                }
-            }
-            var moreExpanded by remember { mutableStateOf(false) }
-            IconButton(onClick = { moreExpanded = true }) { Icon(Icons.Filled.MoreVert, stringResource(DesignSystemR.string.more)) }
-            DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
-                if (!insideArchive) {
-                    Text(
-                        stringResource(DesignSystemR.string.menu_file_operations),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    )
-                    if (selectedCount == 1) {
-                        DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.rename)) }, onClick = { onRename(); moreExpanded = false },
-                            leadingIcon = { Icon(Icons.Filled.Edit, null) })
-                        DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.hex_view)) }, onClick = { onHexView(); moreExpanded = false },
-                            leadingIcon = { Icon(Icons.Filled.Code, null) })
-                    }
-                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.batch_rename)) }, onClick = { onBatchRename(); moreExpanded = false },
-                        leadingIcon = { Icon(Icons.Filled.EditNote, null) })
-                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.compress)) }, enabled = canCompress, onClick = { onCompress(); moreExpanded = false },
-                        leadingIcon = { Icon(Icons.Filled.FolderZip, null) })
-                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.set_tags)) }, onClick = { onTag(); moreExpanded = false },
-                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Label, null) })
-                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.properties)) }, onClick = { onProperties(); moreExpanded = false },
-                        leadingIcon = { Icon(Icons.Filled.Info, null) })
-
-                    HorizontalDivider()
-                    Text(
-                        stringResource(DesignSystemR.string.menu_sharing),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    )
-                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.share)) }, onClick = { onShare(); moreExpanded = false },
-                        leadingIcon = { Icon(Icons.Filled.Share, null) })
-                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.send_quick_share)) }, onClick = { onSendNearby(); moreExpanded = false },
-                        leadingIcon = { Icon(Icons.Filled.NearMe, null) })
-                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.cast_media)) }, onClick = { onCast(); moreExpanded = false },
-                        leadingIcon = { Icon(Icons.Filled.Cast, null) })
-
-                    HorizontalDivider()
-                    Text(
-                        stringResource(DesignSystemR.string.menu_security),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    )
-                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.encrypt_files)) }, onClick = { onEncrypt(); moreExpanded = false },
-                        leadingIcon = { Icon(Icons.Filled.Lock, null) })
-                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.decrypt_files)) }, onClick = { onDecrypt(); moreExpanded = false },
-                        leadingIcon = { Icon(Icons.Filled.LockOpen, null) })
-                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.add_to_vault)) }, onClick = { onAddToVault(); moreExpanded = false },
-                        leadingIcon = { Icon(Icons.Filled.EnhancedEncryption, null) })
-                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.watch_for_changes)) }, enabled = canWatchIntegrity, onClick = { onWatchIntegrity(); moreExpanded = false },
-                        leadingIcon = { Icon(Icons.Filled.VerifiedUser, null) })
-
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(bottom = 24.dp),
+                    ) {
+                        if (!insideArchive) {
                             Text(
-                                stringResource(DesignSystemR.string.delete_permanently),
-                                color = MaterialTheme.colorScheme.error,
+                                stringResource(DesignSystemR.string.menu_file_operations),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                             )
-                        },
-                        enabled = canDelete,
-                        onClick = { onPermanentDelete(); moreExpanded = false },
-                        leadingIcon = { Icon(Icons.Filled.DeleteForever, null, tint = MaterialTheme.colorScheme.error) },
-                    )
-                } else {
-                    DropdownMenuItem(text = { Text(stringResource(DesignSystemR.string.properties)) }, onClick = { onProperties(); moreExpanded = false },
-                        leadingIcon = { Icon(Icons.Filled.Info, null) })
+                            if (selectedCount == 1) {
+                                ListItem(
+                                    headlineContent = { Text(stringResource(DesignSystemR.string.rename)) },
+                                    leadingContent = { Icon(Icons.Filled.Edit, null) },
+                                    modifier = Modifier.clickable { onRename(); showActionSheet = false },
+                                )
+                                ListItem(
+                                    headlineContent = { Text(stringResource(DesignSystemR.string.hex_view)) },
+                                    leadingContent = { Icon(Icons.Filled.Code, null) },
+                                    modifier = Modifier.clickable { onHexView(); showActionSheet = false },
+                                )
+                            }
+                            ListItem(
+                                headlineContent = { Text(stringResource(DesignSystemR.string.batch_rename)) },
+                                leadingContent = { Icon(Icons.Filled.EditNote, null) },
+                                modifier = Modifier.clickable { onBatchRename(); showActionSheet = false },
+                            )
+                            if (canCompress) {
+                                ListItem(
+                                    headlineContent = { Text(stringResource(DesignSystemR.string.compress)) },
+                                    leadingContent = { Icon(Icons.Filled.FolderZip, null) },
+                                    modifier = Modifier.clickable { onCompress(); showActionSheet = false },
+                                )
+                            }
+                            ListItem(
+                                headlineContent = { Text(stringResource(DesignSystemR.string.set_tags)) },
+                                leadingContent = { Icon(Icons.AutoMirrored.Filled.Label, null) },
+                                modifier = Modifier.clickable { onTag(); showActionSheet = false },
+                            )
+                            if (canWatchIntegrity) {
+                                ListItem(
+                                    headlineContent = { Text(stringResource(DesignSystemR.string.watch_for_changes)) },
+                                    leadingContent = { Icon(Icons.Filled.VerifiedUser, null) },
+                                    modifier = Modifier.clickable { onWatchIntegrity(); showActionSheet = false },
+                                )
+                            }
+                            ListItem(
+                                headlineContent = { Text(stringResource(DesignSystemR.string.properties)) },
+                                leadingContent = { Icon(Icons.Filled.Info, null) },
+                                modifier = Modifier.clickable { onProperties(); showActionSheet = false },
+                            )
+
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                            Text(
+                                stringResource(DesignSystemR.string.menu_sharing),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                            )
+                            ListItem(
+                                headlineContent = { Text(stringResource(DesignSystemR.string.share)) },
+                                leadingContent = { Icon(Icons.Filled.Share, null) },
+                                modifier = Modifier.clickable { onShare(); showActionSheet = false },
+                            )
+                            ListItem(
+                                headlineContent = { Text(stringResource(DesignSystemR.string.send_quick_share)) },
+                                leadingContent = { Icon(Icons.Filled.NearMe, null) },
+                                modifier = Modifier.clickable { onSendNearby(); showActionSheet = false },
+                            )
+                            ListItem(
+                                headlineContent = { Text(stringResource(DesignSystemR.string.cast_media)) },
+                                leadingContent = { Icon(Icons.Filled.Cast, null) },
+                                modifier = Modifier.clickable { onCast(); showActionSheet = false },
+                            )
+
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                            Text(
+                                stringResource(DesignSystemR.string.menu_security),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                            )
+                            ListItem(
+                                headlineContent = { Text(stringResource(DesignSystemR.string.encrypt_files)) },
+                                leadingContent = { Icon(Icons.Filled.Lock, null) },
+                                modifier = Modifier.clickable { onEncrypt(); showActionSheet = false },
+                            )
+                            ListItem(
+                                headlineContent = { Text(stringResource(DesignSystemR.string.decrypt_files)) },
+                                leadingContent = { Icon(Icons.Filled.LockOpen, null) },
+                                modifier = Modifier.clickable { onDecrypt(); showActionSheet = false },
+                            )
+                            ListItem(
+                                headlineContent = { Text(stringResource(DesignSystemR.string.add_to_vault)) },
+                                leadingContent = { Icon(Icons.Filled.EnhancedEncryption, null) },
+                                modifier = Modifier.clickable { onAddToVault(); showActionSheet = false },
+                            )
+
+                            if (canDelete) {
+                                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                                ListItem(
+                                    headlineContent = {
+                                        Text(
+                                            stringResource(DesignSystemR.string.delete_permanently),
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    },
+                                    leadingContent = {
+                                        Icon(Icons.Filled.DeleteForever, null, tint = MaterialTheme.colorScheme.error)
+                                    },
+                                    modifier = Modifier.clickable { onPermanentDelete(); showActionSheet = false },
+                                )
+                            }
+                        } else {
+                            ListItem(
+                                headlineContent = { Text(stringResource(DesignSystemR.string.properties)) },
+                                leadingContent = { Icon(Icons.Filled.Info, null) },
+                                modifier = Modifier.clickable { onProperties(); showActionSheet = false },
+                            )
+                        }
+                    }
                 }
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primaryContainer))
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh))
 }
 
 @Composable

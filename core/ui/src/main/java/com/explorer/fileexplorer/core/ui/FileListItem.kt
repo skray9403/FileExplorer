@@ -77,8 +77,8 @@ fun FileListItem(
     val swipeRightLabel = stringResource(DesignSystemR.string.swipe_right)
 
     val backgroundColor by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.secondaryContainer
-        else MaterialTheme.colorScheme.surfaceContainerLow,
+        targetValue = if (isSelected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+        else MaterialTheme.colorScheme.surface,
         label = "selection_bg",
     )
 
@@ -108,7 +108,7 @@ fun FileListItem(
                         }
                     }
                 }
-                .heightIn(min = 48.dp)
+                .heightIn(min = if (compact) 48.dp else 58.dp)
                 .padding(horizontal = 16.dp, vertical = if (compact) 4.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -122,7 +122,7 @@ fun FileListItem(
                         modifier = Modifier.size(28.dp),
                     )
                 } else {
-                    FileIcon(item = item, modifier = Modifier.size(28.dp))
+                    FileIcon(item = item, modifier = Modifier.size(if (compact) 32.dp else 38.dp))
                 }
             }
 

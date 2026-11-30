@@ -1,21 +1,27 @@
 package com.explorer.fileexplorer.navigation
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.outlined.Analytics
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -23,9 +29,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.explorer.fileexplorer.core.ui.DockSpec
+import com.explorer.fileexplorer.core.designsystem.R as DesignSystemR
 import com.explorer.fileexplorer.core.ui.LocalModalOverlayOpen
-import com.explorer.fileexplorer.core.ui.MorphingBottomBar
 import com.explorer.fileexplorer.feature.apps.AppsScreen
 import com.explorer.fileexplorer.feature.browser.BrowserScreen
 import com.explorer.fileexplorer.feature.browser.CollectionsScreen
@@ -79,28 +84,6 @@ object Routes {
         "search/saved/${java.net.URLEncoder.encode(query, "UTF-8")}/${java.net.URLEncoder.encode(scopePath, "UTF-8")}/$useRegex"
 }
 
-private fun dockSpecForRoute(route: String?): DockSpec = when {
-    route == null || route == Routes.BROWSER || route.startsWith("browser/") -> DockSpec.RootFiles
-    route == Routes.SEARCH || route.startsWith("search/") -> DockSpec.Search
-    route == Routes.SETTINGS -> DockSpec.SettingsHeading("Settings")
-    route == Routes.SHIZUKU -> DockSpec.SubPageWithMenu("Shizuku Access")
-    route == Routes.TRANSFERS -> DockSpec.SubPageWithMenu("Transfer Queue")
-    route == Routes.ANALYZER -> DockSpec.SubPageWithMenu("Storage Analyzer")
-    route == Routes.NETWORK -> DockSpec.SubPageWithMenu("Network Shares")
-    route == Routes.CLOUD -> DockSpec.SubPageWithMenu("Cloud Storage")
-    route == Routes.SECURITY -> DockSpec.SubPageWithMenu("Security & Vault")
-    route == Routes.APPS -> DockSpec.SubPageWithMenu("App Manager")
-    route == Routes.TRASH -> DockSpec.SubPageWithMenu("Trash")
-    route == Routes.SHARE_SERVER -> DockSpec.SubPageWithMenu("Share Server")
-    route == Routes.COLLECTIONS -> DockSpec.SubPageWithMenu("Collections")
-    route == Routes.TAGS -> DockSpec.SubPageWithMenu("Tags")
-    route == Routes.ROOT_MODULES -> DockSpec.SubPageWithMenu("Root Modules")
-    route.startsWith("editor/") -> DockSpec.SubPageWithMenu("Editor")
-    route.startsWith("hex/") -> DockSpec.SubPageWithMenu("Hex Editor")
-    route.startsWith("preview/") -> DockSpec.SubPageWithMenu("Preview")
-    else -> DockSpec.RootFiles
-}
-
 @Composable
 fun AppNavigation(
     navController: NavHostController = rememberNavController(),
@@ -109,19 +92,62 @@ fun AppNavigation(
     val snackbarHostState = remember { SnackbarHostState() }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val dockSpec = remember(currentRoute) { dockSpecForRoute(currentRoute) }
     val modalOverlayOpen = remember { mutableStateOf(false) }
-    val activeRootTab = if (currentRoute == Routes.ANALYZER) 1 else 0
+
+    val isRootBrowserRoute = currentRoute == null || currentRoute == Routes.BROWSER || currentRoute.startsWith("browser/")
+    val showBottomNav = isRootBrowserRoute && !modalOverlayOpen.value
 
     CompositionLocalProvider(
         LocalAppSnackbarHostState provides snackbarHostState,
         LocalModalOverlayOpen provides modalOverlayOpen,
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            bottomBar = {
+                if (showBottomNav) {
+                    NavigationBar {
+                        val filesSelected = isRootBrowserRoute
+                        val toolsSelected = currentRoute == Routes.ANALYZER
+                        NavigationBarItem(
+                            selected = filesSelected,
+                            onClick = {
+                                if (!filesSelected) {
+                                    navController.popBackStack(Routes.BROWSER, inclusive = false)
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = if (filesSelected) Icons.Filled.Folder else Icons.Outlined.Folder,
+                                    contentDescription = null,
+                                )
+                            },
+                            label = { Text(stringResource(DesignSystemR.string.files)) },
+                        )
+                        NavigationBarItem(
+                            selected = toolsSelected,
+                            onClick = {
+                                if (!toolsSelected) {
+                                    navController.navigate(Routes.ANALYZER)
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = if (toolsSelected) Icons.Filled.Analytics else Icons.Outlined.Analytics,
+                                    contentDescription = null,
+                                )
+                            },
+                            label = { Text(stringResource(DesignSystemR.string.tools)) },
+                        )
+                    }
+                }
+            },
+        ) { innerPadding ->
             NavHost(
                 navController = navController,
                 startDestination = Routes.BROWSER,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = innerPadding.calculateBottomPadding()),
             ) {
                 composable(Routes.BROWSER) {
                     BrowserScreen(
@@ -256,38 +282,6 @@ fun AppNavigation(
                     DocumentPreviewScreen(filePath = filePath, onNavigateBack = { navController.popBackStack() })
                 }
             }
-
-            // Unified SnackbarHost above the persistent MorphingBottomBar (UX-05)
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = 72.dp, start = 16.dp, end = 16.dp),
-            )
-
-            // Root-level Zero-Sum 3-Capsule Morphing Bottom Bar (root browser routes only — never duplicates nested TopAppBars)
-            val isRootBrowserRoute = currentRoute == null || currentRoute == Routes.BROWSER || currentRoute.startsWith("browser/")
-            if (isRootBrowserRoute && !modalOverlayOpen.value) MorphingBottomBar(
-                spec = dockSpec,
-                activeRootTab = activeRootTab,
-                onSelectRootTab = { tab ->
-                    if (tab == 0 && currentRoute != Routes.BROWSER) {
-                        navController.popBackStack(Routes.BROWSER, inclusive = false)
-                    } else if (tab == 1 && currentRoute != Routes.ANALYZER) {
-                        navController.navigate(Routes.ANALYZER)
-                    }
-                },
-                onLeftClick = { navController.popBackStack() },
-                onRightClick = {
-                    if (dockSpec.isRootTabs) {
-                        navController.navigate(Routes.SEARCH)
-                    } else {
-                        navController.navigate(Routes.SETTINGS)
-                    }
-                },
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
         }
     }
 }

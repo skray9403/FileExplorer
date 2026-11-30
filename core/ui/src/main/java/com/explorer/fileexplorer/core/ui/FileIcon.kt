@@ -41,18 +41,18 @@ fun FileIcon(
     val (icon, _) = getFileIconAndColor(item)
     val scheme = MaterialTheme.colorScheme
     val (containerColor, contentColor) = when {
-        item.isDirectory -> scheme.primaryContainer to scheme.onPrimaryContainer
+        item.isDirectory -> scheme.surfaceContainerHigh to scheme.onSurfaceVariant
         item.isImage || item.isVideo || item.isAudio -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-        item.mimeType.contains("pdf") || item.isText || item.mimeType.contains("document") ->
-            scheme.secondaryContainer to scheme.onSecondaryContainer
-        item.isArchive || item.isApk -> scheme.surfaceContainerHighest to scheme.primary
+        item.mimeType.contains("pdf") -> scheme.errorContainer.copy(alpha = 0.7f) to scheme.onErrorContainer
+        item.isText || item.mimeType.contains("document") -> scheme.secondaryContainer to scheme.onSecondaryContainer
+        item.isArchive || item.isApk -> scheme.primaryContainer.copy(alpha = 0.75f) to scheme.onPrimaryContainer
         item.isSymlink -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-        else -> scheme.surfaceContainerHigh to scheme.onSurfaceVariant
+        else -> scheme.surfaceContainerHighest to scheme.onSurfaceVariant
     }
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(10.dp),
         color = containerColor,
-        modifier = modifier.size(40.dp),
+        modifier = modifier.size(38.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
@@ -63,7 +63,7 @@ fun FileIcon(
                     item.extension.ifBlank { item.mimeType },
                 ),
                 tint = contentColor,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(20.dp),
             )
         }
     }
